@@ -135,6 +135,9 @@ type LoopConfig struct {
 	// comment does not block the merge, and the loop only comes back on a
 	// new head.
 	RequestChangesFrom string `yaml:"request_changes_from"`
+	// Approve lets the loop approve. Off, a review that would approve is
+	// submitted as a comment. Empty means on.
+	Approve *bool `yaml:"approve"`
 }
 
 // CIConfig says how the CI of a pull request weighs on its review: a failed
@@ -523,6 +526,9 @@ func (c *Config) ReviewAPIRetryDelay() time.Duration {
 
 // CIEnabled reports whether the checks of the pull request are read.
 func (c *Config) CIEnabled() bool { return boolValue(c.CI.Enabled, true) }
+
+// LoopApproves reports whether the loop may approve a pull request.
+func (c *Config) LoopApproves() bool { return boolValue(c.Loop.Approve, true) }
 
 // CIMaxWait returns how long the loop waits for the checks of a head.
 func (c *Config) CIMaxWait() time.Duration {

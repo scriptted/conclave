@@ -146,6 +146,9 @@ loop:
   # The lowest severity of an in-scope finding that makes the loop request
   # changes, whatever the lead's verdict: critical | high | medium | low.
   request_changes_from: low
+  # false: the loop never approves. A review that would approve is
+  # submitted as a comment, for a human to approve.
+  approve: true
 
 # The CI of the pull request head weighs on the verdict: a failed check
 # requests changes, a check still running keeps the review from approving,

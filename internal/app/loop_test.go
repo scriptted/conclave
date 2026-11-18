@@ -726,3 +726,29 @@ func TestLoopLogsADraftOncePerHead(t *testing.T) {
 		t.Errorf("a draft was reviewed")
 	}
 }
+
+// With loop.approve off, the loop never approves: a review that would is
+// submitted as a comment, for a human to approve. Its mark still says
+// approve, so the loop is done with the pull request as after an approval.
+func TestLoopWithoutApproval(t *testing.T) {
+	a, f, dir := newLoopApp(t, agentCfg(t, "r1", config.RoleReviewer, "approving"), agentCfg(t, "lead", config.RoleLead, "approving"))
+	off := false
+	a.Config.Loop.Approve = &off
+	ctx := context.Background()
+	if err := a.Loop(ctx, LoopRequest{Once: true}); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.reviews[7]) != 1 || f.reviews[7][0].State != "comment" {
+		t.Fatalf("want one comment, got %+v", f.reviews[7])
+	}
+	if m, ok := parseLoopMark(f.reviews[7][0].Body); !ok || m.Verdict != domain.VerdictApprove {
+		t.Errorf("mark = %+v, %v, want the approve verdict kept", m, ok)
+	}
+	advanceHead(t, a, dir)
+	if err := a.Loop(ctx, LoopRequest{Once: true}); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.reviews[7]) != 1 {
+		t.Errorf("reviewed again a pull request it would have approved")
+	}
+}

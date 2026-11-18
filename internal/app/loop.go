@@ -791,7 +791,14 @@ func (l *loop) publish(ctx context.Context, pr domain.PullRequest, d loopDecisio
 
 // submit submits a review the loop wrote.
 func (l *loop) submit(ctx context.Context, number int64, u loopSubmission) error {
-	if err := l.reviewer.SubmitReview(ctx, l.repo, number, u.mark.Head, u.mark.Verdict, u.body); err != nil {
+	// With loop.approve off, an approval goes as a comment for a human to
+	// give. The mark keeps the verdict, so the loop is done with the pull
+	// request as after an approval.
+	verdict := u.mark.Verdict
+	if verdict == domain.VerdictApprove && !l.app.Config.LoopApproves() {
+		verdict = domain.VerdictComment
+	}
+	if err := l.reviewer.SubmitReview(ctx, l.repo, number, u.mark.Head, verdict, u.body); err != nil {
 		return fmt.Errorf("submit review: %w", err)
 	}
 	// The mark is on the forge: the loop follows the pull request by it.
